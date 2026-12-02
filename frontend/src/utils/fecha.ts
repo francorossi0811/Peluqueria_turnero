@@ -77,6 +77,44 @@ export function turnoEnCurso(
  * que `PASO_MINUTOS`: acá dibuja, allá manda. */
 export const DIAS_CARGA_HACIA_ATRAS = 7
 
+/** El mismo día, `meses` meses más adelante: del 2/12 al 2/1. Si ese mes no tiene ese
+ * día cae en el último (31/1 → 28/2), en vez de desbordar al siguiente como haría
+ * `Date.setMonth` (31/1 → 3/3). */
+export function sumarMeses(fechaIso: string, meses: number): string {
+  const [anio, mes, dia] = fechaIso.split('-').map(Number)
+  const ultimoDelMes = new Date(anio, mes - 1 + meses + 1, 0).getDate()
+  return formatearFechaIso(
+    new Date(anio, mes - 1 + meses, Math.min(dia, ultimoDelMes)),
+  )
+}
+
+/** Los días que ofrecen los modales de Ariel para cargar o mover un turno (2/12/2026).
+ *
+ * Lo normal es desde `diasAtras` días antes de hoy hasta **el mismo día del mes que
+ * viene** (pedido de Franco: "desde hoy hasta el 2 de enero"). Eran 14 días.
+ *
+ * ⚠️ Si el modal se abrió desde una celda de la grilla que cae más lejos que eso, la
+ * ventana se corre a **un mes alrededor de esa celda**: sin esto el día tocado no estaba
+ * entre los que llegaban y el modal no marcaba ni el día ni la hora, que era justo el
+ * defecto ("no toma la celda"). Ariel no tiene tope hacia adelante en el backend; el mes
+ * es lo que se muestra de una, no lo que se permite.
+ *
+ * El rango más ancho que sale de acá son 7 + 31 + 1 = 39 días, por debajo del techo de
+ * la ruta de Ariel (`MAX_DIAS_RANGO_ADMIN` en el backend). */
+export function ventanaDeCargaAdmin(
+  hoy: string,
+  diasAtras: number,
+  fechaInicial?: string | null,
+): { desde: string; hasta: string } {
+  const desde = sumarDias(hoy, -diasAtras)
+  const hasta = sumarMeses(hoy, 1)
+  if (!fechaInicial || fechaInicial <= hasta) return { desde, hasta }
+  return {
+    desde: sumarDias(fechaInicial, -15),
+    hasta: sumarDias(fechaInicial, 15),
+  }
+}
+
 /** ¿Este día y hora ya ocurrieron?
  *
  * Vive acá y no en cada componente porque lo usan la grilla de horarios, el modal de

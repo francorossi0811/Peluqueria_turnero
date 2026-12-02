@@ -6,10 +6,8 @@ import { Button } from '../ui/Button'
 import { GrillaHorarios } from '../GrillaHorarios'
 import { editarTurno } from '../../api/agenda'
 import { obtenerDisponibilidadAdmin } from '../../api/disponibilidad'
-import { hoyIso, sumarDias, fechaLegible } from '../../utils/fecha'
+import { hoyIso, fechaLegible, ventanaDeCargaAdmin } from '../../utils/fecha'
 import type { ErrorApi, TurnoAdmin } from '../../types/api'
-
-const DIAS_A_MOSTRAR = 14
 
 interface ModalEditarTurnoProps {
   turno: TurnoAdmin
@@ -22,8 +20,9 @@ export function ModalEditarTurno({ turno, onClose }: ModalEditarTurnoProps) {
   const [hora, setHora] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const desde = hoyIso()
-  const hasta = sumarDias(desde, DIAS_A_MOSTRAR - 1)
+  // Desde hoy (0 días para atrás) hasta el mismo día del mes que viene, igual que la
+  // carga manual (2/12/2026; eran 14 días).
+  const { desde, hasta } = ventanaDeCargaAdmin(hoyIso(), 0)
 
   // Endpoint admin, pero **sin** `incluirPasado`: mover un turno a un horario que ya pasó
   // no es lo que HU-08 habilitó (eso es *registrar* algo que ya ocurrió) y sería
@@ -99,6 +98,7 @@ export function ModalEditarTurno({ turno, onClose }: ModalEditarTurnoProps) {
       )}
       {disponibilidadQuery.data && (
         <GrillaHorarios
+          vista="calendario"
           dias={disponibilidadQuery.data}
           fecha={fecha}
           hora={hora}

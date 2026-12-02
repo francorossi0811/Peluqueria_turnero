@@ -1210,8 +1210,9 @@ el refresco de fondo bajó de 3 minutos a 1 como respaldo.
 
 **Un mes completo al sacar turno (27/10, en `desarrollo`).** Reservar y reprogramar muestran
 los próximos **30 días** (eran 14) en un calendario mensual (`CalendarioMes`), con flechas
-entre los dos meses que tocan. Los modales de Ariel siguen con la fila de botones: la elige
-la prop `vista` de `GrillaHorarios`, default `'botones'`.
+entre los dos meses que tocan. Los modales de Ariel siguieron con la fila de botones hasta
+el 2/12/2026, cuando pasaron a un mes y al calendario (ver más abajo); la elige la prop
+`vista` de `GrillaHorarios`, default `'botones'`.
 
 - ⚠️ **Lo que hizo falta de verdad fue el backend.** `calcularDisponibilidad` hacía 4
   consultas **por día y en fila**, y Render (Oregon) está lejos de Neon (São Paulo): 14 días
@@ -1350,6 +1351,34 @@ castellano, sin token → 401. En pantalla: "Prueba Buscar" (18/11 12:20) buscad
 asignado, y el detalle pasó a mostrar la ficha y el botón de WhatsApp. Quedaron en
 `desarrollo` "Prueba Buscar" y "Prueba Asignar" (18/11, reservados). 🚧 Sin test unitario:
 la función es solo base de datos y el proyecto no tiene tests contra la base.
+
+### Un mes en los modales de Ariel, y la celda que no se tomaba (2/12/2026) ✅ en `desarrollo`
+
+Pedido de Franco: cargar turnos **desde hoy hasta el mismo día del mes que viene** (el 2/12
+llega al 2/1), y que tocar una celda de la grilla deje marcados ese día y esa hora. Sin
+migraciones.
+
+- ⚠️ **La celda ya pasaba día y hora; lo que fallaba era el rango.** `ModalCargarTurno`
+  pedía 14 días, así que una celda más allá de eso abría el modal sin su día entre los que
+  llegaban y no marcaba nada. Ahora la ventana sale de `ventanaDeCargaAdmin`
+  (`utils/fecha.ts`): 7 días atrás → `sumarMeses(hoy, 1)`, y **si la celda cae más lejos,
+  un mes alrededor de la celda** (Franco eligió que Ariel siga pudiendo cargar en cualquier
+  fecha futura). `sumarMeses` cae en el último día del mes corto (31/1 → 28/2).
+- **Si la hora de la celda no alcanza** para el servicio elegido, se avisa ("A las 12:40 no
+  entra Corte + Barba (30 min)"). Antes se descartaba en silencio.
+- El reprogramar de Ariel (`ModalEditarTurno`) también pasó a un mes (desde hoy, sin días
+  atrás). Los dos modales usan ahora el **calendario** (`vista="calendario"`), que con
+  `pasado` pinta en ámbar los días ya pasados y abre en el mes de hoy, no en el del primer
+  día del rango.
+- ⚠️ **Backend:** la ruta de Ariel acepta hasta **45 días** por consulta
+  (`MAX_DIAS_RANGO_ADMIN`); la del cliente sigue en 31. Con 7 + 31 + 1 = 39 días, el 31 de
+  antes daba 400.
+
+Verificado contra `desarrollo`: la celda del 23/12 a las 11:20 y la del 13/1 a las 11:00
+abren con día y hora marcados; enero llega hasta el sábado 2; el aviso de 12:40 sale y se va
+al elegir 12:00; admin 39 días → 200, 46 → 400, público 32 → 400. 375 px sin scroll
+horizontal, cero errores de consola. Quedó en `desarrollo` "Prueba Mes Adelante" (13/1 11:00,
+Barba, reservado).
 
 ### Etapa 5 — cobro online (sin empezar, sin pedir)
 

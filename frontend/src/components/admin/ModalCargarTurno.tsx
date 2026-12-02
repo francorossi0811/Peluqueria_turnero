@@ -14,7 +14,7 @@ import {
   DIAS_CARGA_HACIA_ATRAS,
   fechaLegible,
   hoyIso,
-  sumarDias,
+  ventanaDeCargaAdmin,
   yaPaso,
 } from '../../utils/fecha'
 import type {
@@ -23,9 +23,6 @@ import type {
   Servicio,
   TurnoAdmin,
 } from '../../types/api'
-
-/** Días hacia adelante, contando hoy. Hacia atrás manda `DIAS_CARGA_HACIA_ATRAS`. */
-const DIAS_A_MOSTRAR = 14
 
 interface ModalCargarTurnoProps {
   onClose: () => void
@@ -86,11 +83,13 @@ export function ModalCargarTurno({
 
   const hoy = hoyIso()
   const minutosAhora = useMinutosAhora()
-  const desde = sumarDias(hoy, -DIAS_CARGA_HACIA_ATRAS)
-  // ⚠️ Se cuenta desde HOY, no desde `desde`. Con `sumarDias(desde, …)` la ventana entera
-  // se correría una semana para atrás y desaparecerían los últimos 7 días futuros, sin que
-  // nada falle ni avise.
-  const hasta = sumarDias(hoy, DIAS_A_MOSTRAR - 1)
+  // Un mes hacia adelante (eran 14 días), o un mes alrededor de la celda tocada si cae
+  // más lejos: sin eso el día de la celda no llegaba y no se marcaba nada.
+  const { desde, hasta } = ventanaDeCargaAdmin(
+    hoy,
+    DIAS_CARGA_HACIA_ATRAS,
+    fechaInicial,
+  )
 
   // HU-08 — Un turno cargado sobre un horario que ya pasó es, casi siempre, el cliente de
   // vidriera que Ariel atendió y está registrando ahora. Arrancar en 'presencial' le
@@ -201,6 +200,18 @@ export function ModalCargarTurno({
     const dia = disponibilidadQuery.data?.find((d) => d.fecha === fecha)
     if (dia?.horarios.includes(horaInicial)) setHora(horaInicial)
   }, [horaInicial, fechaInicial, fecha, hora, disponibilidadQuery.data])
+
+  // …y si no entra, se dice (2/12/2026). Antes se descartaba en silencio y Ariel veía la
+  // grilla sin nada marcado, sin saber por qué no le había tomado la celda. Se apaga solo
+  // cuando elige otra hora o se va a otro día.
+  const horaInicialNoEntra =
+    Boolean(horaInicial) &&
+    !hora &&
+    fecha === fechaInicial &&
+    Boolean(disponibilidadQuery.data) &&
+    !disponibilidadQuery.data!.find((d) => d.fecha === fecha)?.horarios.includes(
+      horaInicial!,
+    )
 
   // El teléfono ya no bloquea el alta: Ariel suele cargar el turno con el cliente
   // enfrente y sin saberse el número. El nombre es **uno** aunque el bloque tenga seis.
@@ -315,8 +326,17 @@ export function ModalCargarTurno({
                 No pudimos cargar la disponibilidad.
               </p>
             )}
+            {horaInicialNoEntra && (
+              <p className="text-alerta mb-3 text-sm">
+                {varios
+                  ? `A las ${horaInicial} no entran estos ${turnos.length} turnos seguidos (${duracionDelBloque(turnos)} min).`
+                  : `A las ${horaInicial} no entra ${turnos[0].servicio.nombre} (${turnos[0].servicio.duracionMinutos} min).`}{' '}
+                Elegí otro horario.
+              </p>
+            )}
             {disponibilidadQuery.data && (
               <GrillaHorarios
+                vista="calendario"
                 dias={disponibilidadQuery.data}
                 fecha={fecha}
                 hora={hora}

@@ -17,6 +17,13 @@ import { ahoraArgentina, fechaDesdeIso, formatearFecha } from '../utils/fechaHor
 
 const MAX_DIAS_RANGO = 31
 
+/** El mismo techo para el panel de Ariel, más ancho (2/12/2026). La carga manual ofrece
+ * desde 7 días atrás hasta **el mismo día del mes que viene**, o sea hasta 7 + 31 + 1 = 39
+ * días en una consulta, que con 31 daba 400. El del cliente no se toca: pide 30 días y no
+ * tiene por qué aceptar más. Desde el 27/10/2026 el rango se carga en 4 consultas, así que
+ * el número no cuesta viajes a la base. */
+const MAX_DIAS_RANGO_ADMIN = 45
+
 /** Cuántos servicios se pueden pedir en una consulta.
  *
  * ⚠️ Es el techo **técnico** y no el de negocio: el tope del cliente (`MAX_TURNOS_POR_GRUPO`)
@@ -59,6 +66,7 @@ async function responderDisponibilidad(
   opciones: OpcionesDisponibilidad,
   desdeMinimo: string,
   hastaMaximo?: string,
+  maxDiasRango = MAX_DIAS_RANGO,
 ) {
   const parsed = querySchema.safeParse(req.query)
   if (!parsed.success) {
@@ -93,11 +101,11 @@ async function responderDisponibilidad(
 
   const dias =
     Math.round((hastaFecha.getTime() - desdeFecha.getTime()) / 86_400_000) + 1
-  if (dias > MAX_DIAS_RANGO) {
+  if (dias > maxDiasRango) {
     res.status(400).json({
       error: {
         codigo: 'RANGO_DEMASIADO_AMPLIO',
-        mensaje: periodoDemasiadoLargo(MAX_DIAS_RANGO),
+        mensaje: periodoDemasiadoLargo(maxDiasRango),
       },
     })
     return
@@ -172,5 +180,7 @@ export async function getDisponibilidadAdmin(req: Request, res: Response) {
     res,
     { margenMinutos: 0, permitirPasado: incluirPasado },
     formatearFecha(desdeMinimo),
+    undefined, // Ariel no tiene tope hacia adelante
+    MAX_DIAS_RANGO_ADMIN,
   )
 }

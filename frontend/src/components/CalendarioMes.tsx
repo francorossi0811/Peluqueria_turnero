@@ -43,6 +43,10 @@ interface CalendarioMesProps {
   onElegirFecha: (fecha: string) => void
   /** El texto de por qué un día no tiene lugar, para el `title` de su casilla. */
   motivoDelDia: (dia: DisponibilidadDia) => string
+  /** HU-08 — Solo lo pasa el panel de Ariel (2/12/2026): los días con lugar **anteriores**
+   * a esta fecha se pintan en ámbar, como los chips de la fila de botones, porque cargar
+   * ahí es registrar algo que ya pasó. El cliente no lo pasa y se dibuja igual que antes. */
+  pasadoAntesDe?: string
 }
 
 /** El selector de día del cliente, como un calendario de un mes (pedido de Franco,
@@ -61,10 +65,16 @@ export function CalendarioMes({
   fecha,
   onElegirFecha,
   motivoDelDia,
+  pasadoAntesDe,
 }: CalendarioMesProps) {
   const primerMes = mesDe(dias[0].fecha)
   const ultimoMes = mesDe(dias[dias.length - 1].fecha)
-  const [mes, setMes] = useState(mesDe(fecha ?? dias[0].fecha))
+  const hoy = hoyIso()
+  // Sin día elegido arranca en el mes de HOY si está entre los días, no en el del primero:
+  // el panel trae también los 7 días de atrás, y el 2 de diciembre abría en noviembre.
+  const [mes, setMes] = useState(() =>
+    mesDe(fecha ?? (dias.some((d) => d.fecha === hoy) ? hoy : dias[0].fecha)),
+  )
 
   useEffect(() => {
     if (fecha) setMes(mesDe(fecha))
@@ -72,7 +82,6 @@ export function CalendarioMes({
 
   const porFecha = new Map(dias.map((d) => [d.fecha, d]))
   const delMes = diasDelMes(mes)
-  const hoy = hoyIso()
   const [anio, numero] = mes.split('-').map(Number)
 
   const botonFlecha =
@@ -136,12 +145,17 @@ export function CalendarioMes({
 
           const conLugar = dia.horarios.length > 0
           const elegido = iso === fecha
+          const yaPaso = Boolean(pasadoAntesDe && iso < pasadoAntesDe)
           const estilo = elegido
             ? conLugar
-              ? 'border-miel bg-miel text-superficie font-semibold'
+              ? yaPaso
+                ? 'border-alerta bg-alerta text-superficie font-semibold'
+                : 'border-miel bg-miel text-superficie font-semibold'
               : 'border-tinta-tenue bg-superficie-2 text-tinta-suave'
             : conLugar
-              ? 'border-borde text-tinta hover:border-miel font-medium'
+              ? yaPaso
+                ? 'border-alerta text-alerta bg-alerta-suave font-medium'
+                : 'border-borde text-tinta hover:border-miel font-medium'
               : 'border-transparent text-tinta-tenue hover:border-borde-suave'
 
           return (
@@ -149,7 +163,13 @@ export function CalendarioMes({
               key={iso}
               type="button"
               onClick={() => onElegirFecha(iso)}
-              title={conLugar ? undefined : motivoDelDia(dia)}
+              title={
+                conLugar
+                  ? yaPaso
+                    ? 'Este día ya pasó'
+                    : undefined
+                  : motivoDelDia(dia)
+              }
               aria-pressed={elegido}
               className={`relative flex aspect-square items-center justify-center rounded-lg border text-sm transition ${estilo}`}
             >

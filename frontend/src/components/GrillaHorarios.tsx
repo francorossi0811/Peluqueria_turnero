@@ -25,10 +25,11 @@ interface GrillaHorariosProps {
    * Sin esta prop el componente se dibuja **exactamente** como antes, que es lo que
    * permite seguir compartiéndolo con la reserva del cliente en vez de forkearlo. */
   pasado?: MarcaDePasado
-  /** Cómo se elige el día. `'calendario'` es el del cliente (reservar y reprogramar): con
-   * 30 días a la vista, la fila de botones ocupaba media pantalla del celular. Los modales
-   * de Ariel siguen con `'botones'`, que es el default: ven menos días y la carga manual
-   * marca en ámbar los que ya pasaron, cosa que el calendario no sabe hacer. */
+  /** Cómo se elige el día. `'calendario'` es el de los rangos de un mes: con 30 días a la
+   * vista, la fila de botones ocupaba media pantalla del celular. Lo usan el cliente
+   * (reservar y reprogramar) y, desde el 2/12/2026, los modales de Ariel, que pasaron de 14
+   * días a un mes; con `pasado` el calendario pinta en ámbar los días que ya pasaron.
+   * `'botones'` sigue siendo el default. */
   vista?: 'botones' | 'calendario'
 }
 
@@ -107,7 +108,8 @@ export function GrillaHorarios({
           dias={dias}
           fecha={fecha}
           onElegirFecha={onElegirFecha}
-          motivoDelDia={(d) => mensajeDelDia(d)}
+          motivoDelDia={(d) => mensajeDelDia(d, Boolean(pasado))}
+          pasadoAntesDe={pasado?.hoy}
         />
       ) : (
         <div className="mb-4 flex flex-wrap gap-2">
