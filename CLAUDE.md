@@ -1302,7 +1302,7 @@ WhatsApp" + "Listo"). Puro frontend, sin migraciones ni endpoints.
   desaparece apenas el turno queda cancelado, así que el cartel no tendría dónde vivir.
   `cancelarMutation` ahora recibe el `TurnoAdmin` entero (no el id) y `ModalTurno` avisa con
   `onCancelado`. Los dos llaman a `avisarSiTieneFicha`.
-- El mensaje es `mensajeDeArielCancelando` (voz de Ariel, "tuve que cancelar", como la
+- El mensaje es `mensajeDeArielCancelando` (voz de Ariel, "tuve que cancelar" —desde el 4/12/2026 "cancelamos", ver HU-39—, como la
   plantilla `turno_cancelado_negocio`). **Sin link de gestión** —un cancelado no se gestiona—
   y con el `origin` de la web para reservar otro; sin alias. La línea "Si quieres puedes
   sacar otro turno aquí:" la eligió Franco tal cual. Hay tests que fijan las tres cosas.
@@ -1379,6 +1379,30 @@ abren con día y hora marcados; enero llega hasta el sábado 2; el aviso de 12:4
 al elegir 12:00; admin 39 días → 200, 46 → 400, público 32 → 400. 375 px sin scroll
 horizontal, cero errores de consola. Quedó en `desarrollo` "Prueba Mes Adelante" (13/1 11:00,
 Barba, reservado).
+
+### Preguntar si se avisa por WhatsApp al reprogramar y al cancelar (4/12/2026) — HU-39 ✅ en `desarrollo`
+
+Pedido de Franco. Puro frontend, sin migraciones ni endpoints.
+
+- **Reprogramar** (`ModalEditarTurno`): con ficha, al guardar la ventana no se cierra y pasa a
+  `PasoTurnoReprogramado` — "¿Querés avisarle por WhatsApp?" con "Sí, avisar por WhatsApp" y
+  "No". El mensaje es `mensajeDeArielReprogramando` ("Hola X, reprogramamos tu turno para:" +
+  servicio + fecha·hora **nuevas** + "¡Nos vemos!" + el link de gestión). ⚠️ El link es el
+  **mismo id**: cuando reprograma Ariel se mueve el turno, no se crea uno enlazado. El turno
+  del paso se arma con la fecha/hora que devuelve el `PATCH` sobre el `turno` que ya se tenía,
+  que es el que trae la ficha. Sin alias: ya se lo mandaron al confirmar.
+- **Cancelar** (HU-37): el cartel pasó de "Notificar por WhatsApp" / "Listo" a la misma
+  pregunta con "Sí" / "No", y el texto a "Hola X, **cancelamos** tu turno:" y "Si querés,
+  podés sacar otro turno acá:". La plantilla de Meta `turno_cancelado_negocio` no se tocó.
+- Los dos usan `PreguntaAvisarPorWhatsapp` (en `WhatsappAlCliente.tsx`), así que la pregunta
+  y los botones son uno solo.
+
+Verificado en el navegador contra `desarrollo`: reprogramar "Prueba Aviso 10" del 10/12 10:00
+al 11/12 11:00 mostró la pregunta con `phone=5493515556610` y el texto con la fecha nueva y
+el link del mismo id; cancelar "Prueba Aviso 11" (10/12 11:00) mostró la pregunta con el
+texto nuevo. Cero errores de consola, 59 tests del frontend. Quedaron en `desarrollo`
+"Prueba Aviso 10" (reservado, 11/12 11:00) y "Prueba Aviso 11" (cancelado). 🚧 Sin probar en
+un celular de verdad.
 
 ### Etapa 5 — cobro online (sin empezar, sin pedir)
 

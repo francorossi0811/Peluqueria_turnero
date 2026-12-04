@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios'
 import { Modal } from '../ui/Modal'
 import { Button } from '../ui/Button'
 import { GrillaHorarios } from '../GrillaHorarios'
+import { PasoTurnoReprogramado } from './WhatsappAlCliente'
 import { editarTurno } from '../../api/agenda'
 import { obtenerDisponibilidadAdmin } from '../../api/disponibilidad'
 import { hoyIso, fechaLegible, ventanaDeCargaAdmin } from '../../utils/fecha'
@@ -19,6 +20,10 @@ export function ModalEditarTurno({ turno, onClose }: ModalEditarTurnoProps) {
   const [fecha, setFecha] = useState<string | null>(null)
   const [hora, setHora] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // HU-39 — El turno ya movido, si tiene ficha: la ventana pasa a preguntar si se le avisa
+  // por WhatsApp en vez de cerrarse. Se arma con la fecha y hora que devolvió el backend
+  // sobre el turno que ya teníamos, que es el que trae la ficha.
+  const [reprogramado, setReprogramado] = useState<TurnoAdmin | null>(null)
 
   // Desde hoy (0 días para atrás) hasta el mismo día del mes que viene, igual que la
   // carga manual (2/12/2026; eran 14 días).
@@ -36,8 +41,12 @@ export function ModalEditarTurno({ turno, onClose }: ModalEditarTurnoProps) {
 
   const editarMutation = useMutation({
     mutationFn: () => editarTurno(turno.id, { fecha: fecha!, hora: hora! }),
-    onSuccess: () => {
+    onSuccess: (movido) => {
       void queryClient.invalidateQueries({ queryKey: ['agenda'] })
+      if (turno.cliente?.telefono) {
+        setReprogramado({ ...turno, fecha: movido.fecha, hora: movido.hora })
+        return
+      }
       onClose()
     },
     onError: (err) => {
@@ -67,6 +76,14 @@ export function ModalEditarTurno({ turno, onClose }: ModalEditarTurnoProps) {
       setError('No pudimos mover el turno. Probá de nuevo.')
     },
   })
+
+  if (reprogramado) {
+    return (
+      <Modal titulo="Turno reprogramado" onClose={onClose}>
+        <PasoTurnoReprogramado turno={reprogramado} onClose={onClose} />
+      </Modal>
+    )
+  }
 
   return (
     // "Reprogramar" y no "Editar" (que es como se llama HU-09 puertas adentro): es la

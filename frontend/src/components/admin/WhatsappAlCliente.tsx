@@ -2,6 +2,7 @@ import { fechaLegible } from '../../utils/fecha'
 import {
   whatsappDeArielCancelando,
   whatsappDeArielConfirmando,
+  whatsappDeArielReprogramando,
 } from '../../utils/mensajesWhatsapp'
 import { Modal } from '../ui/Modal'
 import type { TurnoAdmin } from '../../types/api'
@@ -102,6 +103,92 @@ export function PasoTurnoCargado({
   )
 }
 
+/** HU-37 / HU-39 — La pregunta "¿Querés avisarle por WhatsApp?" que sale después de que
+ * Ariel cancela o reprograma a mano un turno **con ficha** (pedido de Franco, 4/12/2026:
+ * antes el cancelar mostraba un botón sin preguntar, y el reprogramar no ofrecía nada).
+ *
+ * "Sí" es un `<a target="_blank">` y no un `location.href`: el toque es directo, así que el
+ * navegador no lo bloquea, y el panel queda donde estaba. Al tocarlo la ventana se cierra
+ * igual que con "No": el aviso ya salió (o está escrito en el chat), no queda nada más. */
+function PreguntaAvisarPorWhatsapp({
+  titulo,
+  colorBorde,
+  turno,
+  href,
+  onClose,
+}: {
+  titulo: string
+  colorBorde: string
+  turno: TurnoAdmin
+  href: string
+  onClose: () => void
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div
+        className={`${colorBorde} bg-superficie-2 rounded-md border-2 px-3 py-2`}
+      >
+        <p className="font-semibold">{titulo}</p>
+        <p className="text-tinta-suave text-sm">
+          {turno.clienteNombre} · {fechaLegible(turno.fecha)} · {turno.hora}
+        </p>
+      </div>
+      <p className="text-tinta font-semibold">¿Querés avisarle por WhatsApp?</p>
+      <p className="text-tinta-suave -mt-3 text-sm">
+        Se abre su chat con el mensaje ya escrito.
+      </p>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onClose}
+        className="bg-whatsapp text-sobre-estado flex items-center justify-center gap-2 rounded-md px-4 py-3 text-center text-base font-semibold transition hover:brightness-110"
+      >
+        Sí, avisar por WhatsApp
+      </a>
+      <button
+        type="button"
+        onClick={onClose}
+        className="text-tinta-suave hover:text-tinta py-2 text-base font-semibold"
+      >
+        No
+      </button>
+    </div>
+  )
+}
+
+/** HU-39 — El paso que muestra `ModalEditarTurno` después de mover un turno con ficha. El
+ * `turno` ya viene con la fecha y hora **nuevas**; el link de gestión es el mismo de
+ * siempre porque cuando reprograma Ariel el id no cambia.
+ *
+ * Sin ficha no se muestra (devuelve `null`): el que lo usa cierra la ventana como antes. */
+export function PasoTurnoReprogramado({
+  turno,
+  onClose,
+}: {
+  turno: TurnoAdmin
+  onClose: () => void
+}) {
+  const telefono = turno.cliente?.telefono
+  if (!telefono) return null
+  const href = whatsappDeArielReprogramando(telefono, {
+    nombre: turno.clienteNombre,
+    servicio: turno.servicio.nombre,
+    fecha: turno.fecha,
+    hora: turno.hora,
+    link: `${window.location.origin}/turno/${turno.id}`,
+  })
+  return (
+    <PreguntaAvisarPorWhatsapp
+      titulo="↻ Turno reprogramado"
+      colorBorde="border-realizado"
+      turno={turno}
+      href={href}
+      onClose={onClose}
+    />
+  )
+}
+
 /** HU-37 — El cartel que sale después de que Ariel cancela a mano un turno **con ficha**:
  * "Notificar por WhatsApp" abre el chat del cliente con la cancelación ya escrita.
  *
@@ -133,33 +220,13 @@ export function ModalTurnoCancelado({
   )
   return (
     <Modal titulo="Turno cancelado" onClose={onClose}>
-      <div className="flex flex-col gap-4">
-        <div className="border-vino bg-superficie-2 rounded-md border-2 px-3 py-2">
-          <p className="font-semibold">✕ Turno cancelado</p>
-          <p className="text-tinta-suave text-sm">
-            {turno.clienteNombre} · {fechaLegible(turno.fecha)} · {turno.hora}
-          </p>
-        </div>
-        <p className="text-tinta-suave text-sm">
-          Avisale que no lo esperás. Se abre su chat con el mensaje ya escrito.
-        </p>
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={onClose}
-          className="bg-whatsapp text-sobre-estado flex items-center justify-center gap-2 rounded-md px-4 py-3 text-center text-base font-semibold transition hover:brightness-110"
-        >
-          Notificar por WhatsApp
-        </a>
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-tinta-suave hover:text-tinta py-2 text-base font-semibold"
-        >
-          Listo
-        </button>
-      </div>
+      <PreguntaAvisarPorWhatsapp
+        titulo="✕ Turno cancelado"
+        colorBorde="border-vino"
+        turno={turno}
+        href={href}
+        onClose={onClose}
+      />
     </Modal>
   )
 }

@@ -616,18 +616,20 @@ que redactarlo. *(Pedido del 11/11/2026.)*
 - Vale para las dos formas de cancelar desde el panel: el botón "Cancelar" de la vista Día y
   "Cancelar turno" en el detalle del turno de la vista Semana.
 - Después de confirmar, si el turno tiene ficha (o sea teléfono, HU-25), aparece un cartel
-  **"Turno cancelado"** con un botón verde **"Notificar por WhatsApp"** que abre el chat del
-  cliente, y un "Listo" para cerrar sin mandar nada. Sin ficha no aparece nada: no hay a quién
-  escribirle.
-- El mensaje va **en mi voz** y en singular, como el de HU-36:
+  **"Turno cancelado"** que pregunta **"¿Querés avisarle por WhatsApp?"**, con un botón verde
+  **"Sí, avisar por WhatsApp"** que abre el chat del cliente y un **"No"** para cerrar sin
+  mandar nada. Sin ficha no aparece nada: no hay a quién escribirle. *(Hasta el 4/12/2026 el
+  cartel tenía "Notificar por WhatsApp" y "Listo", sin la pregunta.)*
+- El mensaje va **en mi voz**, como el de HU-36 (texto del 4/12/2026; antes arrancaba
+  "tuve que cancelar tu turno"):
 
   ```
-  Hola Juan, tuve que cancelar tu turno:
+  Hola Juan, cancelamos tu turno:
 
   Corte clásico
   jueves 19 de noviembre · 13:00
 
-  Disculpá las molestias. Si quieres puedes sacar otro turno aquí:
+  Disculpá las molestias. Si querés, podés sacar otro turno acá:
   <la web del turnero>
 
   o respondeme por acá y lo arreglamos.
@@ -638,6 +640,33 @@ que redactarlo. *(Pedido del 11/11/2026.)*
 
 *Lo que queda afuera:* la cancelación en masa al bloquear un horario (CU-03) no abre este
 cartel —podrían ser muchos clientes de una— y sigue avisando como hasta ahora.
+
+**HU-39 — Avisarle al cliente que le reprogramé el turno**
+Como Ariel, quiero que cuando muevo a mano el turno de un cliente fichado se me pregunte si
+quiero avisarle por WhatsApp, con el mensaje ya escrito, para que no venga a la hora vieja.
+*(Pedido del 4/12/2026.)*
+- Vale para "Reprogramar" en la vista Día y en el detalle del turno de la vista Semana (es la
+  misma ventana).
+- Después de guardar el horario nuevo, si el turno tiene ficha, la ventana pasa a **"Turno
+  reprogramado"** con la pregunta **"¿Querés avisarle por WhatsApp?"**, el botón verde **"Sí,
+  avisar por WhatsApp"** y un **"No"**. Sin ficha se cierra como siempre.
+- El mensaje, en mi voz, con la fecha y hora **nuevas**:
+
+  ```
+  Hola Juan, reprogramamos tu turno para:
+
+  Corte clásico
+  viernes 11 de diciembre · 11:00
+
+  ¡Nos vemos!
+
+  El link para reprogramar o cancelar el turno es el siguiente 👇
+  <link del turno>
+  ```
+- El link es **el mismo de antes**: cuando reprogramo yo, el turno se mueve (no se crea uno
+  nuevo como cuando reprograma el cliente). No lleva los datos para pagar: ya se los mandé al
+  confirmar.
+- El botón abre el chat; el mensaje lo mando yo. El sistema no manda nada solo.
 
 **HU-31 — Reservar para mí y para los míos en una sola vez**
 Como clienta que viene con los hijos, quiero sacar los turnos de todos de una sola pasada y seguidos, para no tener que cargar mis datos tres veces ni que nos toquen horarios sueltos.

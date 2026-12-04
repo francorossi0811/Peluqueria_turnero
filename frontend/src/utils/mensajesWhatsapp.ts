@@ -233,24 +233,56 @@ export function whatsappDeArielConfirmando(
   return whatsappAlCliente(telefonoDeLaFicha, mensajeDeArielConfirmando(turnos))
 }
 
+/** HU-39 — El aviso que manda **Ariel** cuando reprograma a mano un turno con ficha
+ * (pedido de Franco, 4/12/2026). En su voz, como `mensajeDeArielConfirmando`, y con la fecha
+ * y hora **nuevas**.
+ *
+ * Lleva el link de gestión, y es el **mismo** de antes: cuando reprograma Ariel se mueve
+ * el turno (mismo id), no se crea uno enlazado como cuando reprograma el cliente. No lleva
+ * el alias: ya se lo mandaron al confirmar. */
+export function mensajeDeArielReprogramando(turno: DatosDelTurno): string {
+  return [
+    `Hola ${turno.nombre}, reprogramamos tu turno para:`,
+    '',
+    turno.servicio,
+    `${fechaLegible(turno.fecha)} · ${turno.hora}`,
+    '',
+    '¡Nos vemos!',
+    '',
+    LINEA_DEL_LINK,
+    turno.link,
+  ].join('\n')
+}
+
+/** HU-39 — El link al chat del cliente con `mensajeDeArielReprogramando` ya escrito. */
+export function whatsappDeArielReprogramando(
+  telefonoDeLaFicha: string,
+  turno: DatosDelTurno,
+): string {
+  return whatsappAlCliente(telefonoDeLaFicha, mensajeDeArielReprogramando(turno))
+}
+
 /** HU-37 — El aviso que manda **Ariel** cuando cancela a mano un turno con ficha: en su voz,
- * como `mensajeDeArielConfirmando`, y con el mismo arranque que la plantilla
- * `turno_cancelado_negocio` ("tuve que cancelar", en singular).
+ * como `mensajeDeArielConfirmando`.
+ *
+ * El arranque es "cancelamos tu turno", en plural, igual que el de reprogramar (pedido de
+ * Franco, 4/12/2026; antes decía "tuve que cancelar", como la plantilla de Meta
+ * `turno_cancelado_negocio`, que no se tocó).
  *
  * ⚠️ **No lleva el link de gestión**: un turno cancelado ya no se gestiona (mismo motivo por
  * el que el mensaje de cancelación del cliente tampoco lo lleva). Lleva el de la **web**,
- * para que saque otro solo. El texto de esa línea lo eligió Franco (11/11/2026). */
+ * para que saque otro solo. */
 export function mensajeDeArielCancelando(
   turno: Omit<DatosDelTurno, 'link'>,
   linkParaReservar: string,
 ): string {
   return [
-    `Hola ${turno.nombre}, tuve que cancelar tu turno:`,
+    `Hola ${turno.nombre}, cancelamos tu turno:`,
     '',
     turno.servicio,
     `${fechaLegible(turno.fecha)} · ${turno.hora}`,
     '',
-    'Disculpá las molestias. Si quieres puedes sacar otro turno aquí:',
+    'Disculpá las molestias. Si querés, podés sacar otro turno acá:',
     linkParaReservar,
     '',
     'o respondeme por acá y lo arreglamos.',

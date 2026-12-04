@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   mensajeDeArielCancelando,
   mensajeDeArielConfirmando,
+  mensajeDeArielReprogramando,
   mensajeDeTurno,
   mensajeDeTurnosConfirmados,
   whatsappDeArielConfirmando,
@@ -162,20 +163,41 @@ describe('whatsappDeArielConfirmando', () => {
 describe('mensajeDeArielCancelando', () => {
   const msg = mensajeDeArielCancelando(ANA, 'https://turnero.test')
 
-  it('habla Ariel, en singular, y dice qué turno se cayó', () => {
-    expect(msg.startsWith(`Hola Ana, tuve que cancelar tu turno:`)).toBe(true)
+  it('habla Ariel y dice qué turno se cayó', () => {
+    expect(msg.startsWith(`Hola Ana, cancelamos tu turno:`)).toBe(true)
     expect(msg).toContain(ANA.servicio)
     expect(msg).toContain(ANA.hora)
   })
 
   it('lleva el link de la web para reservar otro, nunca el de gestión del turno', () => {
     expect(msg).toContain(
-      'Si quieres puedes sacar otro turno aquí:\nhttps://turnero.test',
+      'Si querés, podés sacar otro turno acá:\nhttps://turnero.test',
     )
     expect(msg).not.toContain(ANA.link)
   })
 
   it('no lleva el alias para pagar: no hay turno que pagar', () => {
+    expect(msg).not.toMatch(/alias/i)
+  })
+})
+
+describe('mensajeDeArielReprogramando', () => {
+  const msg = mensajeDeArielReprogramando(ANA)
+
+  it('habla Ariel y dice para cuándo quedó el turno', () => {
+    expect(msg.split('\n').slice(0, 4)).toEqual([
+      'Hola Ana, reprogramamos tu turno para:',
+      '',
+      'Corte clásico',
+      expect.stringContaining('· 10:00'),
+    ])
+  })
+
+  it('lleva el link de gestión del turno, que es el mismo de antes', () => {
+    expect(msg).toContain(ANA.link)
+  })
+
+  it('no lleva el alias: ya se lo mandaron al confirmar', () => {
     expect(msg).not.toMatch(/alias/i)
   })
 })
